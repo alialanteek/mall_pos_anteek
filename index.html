@@ -381,6 +381,25 @@
     applyLang();
     renderCatalog();
     renderCart();
+       async function hashPin(pin, salt = "anteek_pos_v1") {
+      const data = new TextEncoder().encode(`${salt}:${pin}`);
+      const buf = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function applyRolePermissions(sessionUser) {
+      const isAdmin = sessionUser?.role === "admin";
+      const canEditPrices = sessionUser?.role === "admin" || sessionUser?.role === "supervisor";
+      const panel = document.getElementById("admin-users-panel");
+      if (panel) panel.style.display = isAdmin ? "block" : "none";
+      document.querySelectorAll("[data-perm='export-reset']").forEach(el => {
+        el.style.display = isAdmin ? "" : "none";
+      });
+      document.querySelectorAll("[data-perm='price-edit']").forEach(el => {
+        el.disabled = !canEditPrices;
+      });
+    }
+ 
   </script>
 </body>
 </html>
