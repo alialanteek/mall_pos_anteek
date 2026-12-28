@@ -115,14 +115,14 @@
 </head>
 <body>
   <div class="marquee-wrap" id="marqueeWrap">
-    <div class="marquee-text" id="marqueeText">أهلاً بكم في متجر الأنتيك — عروض فورية وفواتير سريعة</div>
+    <div class="marquee-text" id="marqueeText">أهلاً بكم في مــول الخــالــدي — عروض فورية وفواتير سريعة</div>
     <button type="button" id="toggleMarqueeBtn">إيقاف</button>
   </div>
 
   <div class="container">
     <header>
       <div class="brand">
-        <h1 id="storeTitle">سوق الأنتيك — كتالوج ونقطة بيع</h1>
+        <h1 id="storeTitle">مــول الخــالدي — كتالوج ونقطة بيع</h1>
         <small id="storeSub">نظام فواتير وكاشير متكامل</small>
       </div>
       <div class="controls">
@@ -190,7 +190,7 @@
     const USD_RATE = 130; // معامل تقريبي للعرض السريع مقابل ل.س جديدة
 
     const banners = [
-      { text: "أهلاً بكم في متجر الأنتيك — فواتير فورية ودعم ل.س جديدة", bg: "linear-gradient(90deg,#065f46,#0f766e)" },
+      { text: "أهلاً بكم في مــول الخــالـدي — فواتير فورية ودعم ل.س جديدة", bg: "linear-gradient(90deg,#065f46,#0f766e)" },
       { text: "متاح استلام من المتجر أو توصيل سريع مع نسخ مباشر لـ Sham Cash", bg: "linear-gradient(90deg,#1d4ed8,#312e81)" },
       { text: "إدارة مخزون وسجل مبيعات محلي مع تصدير JSON احتياطي", bg: "linear-gradient(90deg,#92400e,#7c2d12)" }
     ];
@@ -224,7 +224,7 @@
       document.documentElement.lang = state.lang;
       document.documentElement.dir = isEn ? "ltr" : "rtl";
       $("langSelect").value = state.lang;
-      $("storeTitle").textContent = isEn ? "Alanteek Mall — Catalog & POS" : "سوق الأنتيك — كتالوج ونقطة بيع";
+      $("storeTitle").textContent = isEn ? "Alanteek Mall — Catalog & POS" : "مــول الخـالدي — كتالوج ونقطة بيع";
       $("storeSub").textContent = isEn ? "Invoice & cashier workspace" : "نظام فواتير وكاشير متكامل";
       $("authBtn").textContent = state.isStaff ? (isEn ? "Staff Active" : "الكاشير مفعّل") : (isEn ? "Cashier Login" : "دخول الكاشير");
       $("customerLoc").placeholder = isEn ? "Delivery address / district" : "العنوان / الحي (للتوصيل)";
