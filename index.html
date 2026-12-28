@@ -263,6 +263,41 @@
       return subtotal + delivery;
     }
 
+    const FX_CONFIG = { oldLabel: "العملة القديمة", newLabel: "العملة الجديدة", divisor: 100 };
+
+function removeCartItem(productId) {
+  state.cart = state.cart.filter(item => item.id !== productId);
+  renderCart();
+}
+
+function clearCart() {
+  state.cart = [];
+  renderCart();
+}
+
+function calcCartTotals() {
+  const oldTotal = state.cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+  const newTotal = oldTotal / (FX_CONFIG.divisor || 1);
+  return { oldTotal, newTotal };
+}
+const FX_CONFIG = { oldLabel: "العملة القديمة", newLabel: "العملة الجديدة", divisor: 100 };
+
+function removeCartItem(productId) {
+  state.cart = state.cart.filter(item => item.id !== productId);
+  renderCart();
+}
+
+function clearCart() {
+  state.cart = [];
+  renderCart();
+}
+
+function calcCartTotals() {
+  const oldTotal = state.cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+  const newTotal = oldTotal / (FX_CONFIG.divisor || 1);
+  return { oldTotal, newTotal };
+}
+
     function renderCart() {
       const el = $("cartItems");
       if (!state.cart.length) {
