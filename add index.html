@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mall POS & Catalog — الأنتيك</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #3b82f6;
+      --border: #334155;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .marquee-wrap {
+      background: linear-gradient(90deg, #065f46, #1d4ed8);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .marquee-text {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 16px; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 { margin: 0; font-size: 1.35rem; }
+    .brand small { color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, select, input, textarea {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.92rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #052e16; border: none; }
+    button.secondary { background: var(--accent-2); color: #fff; border: none; }
+    button.danger { background: var(--danger); color: #fff; border: none; }
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .catalog {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .price { color: #34d399; font-weight: 700; font-size: 1.05rem; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .row { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .hidden { display: none; }
+    .ledger-item {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      margin-top: 8px;
+      font-size: 0.88rem;
+    }
+    .copy-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .copy-box input { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="marquee-wrap" id="marqueeWrap">
+    <div class="marquee-text" id="marqueeText">أهلاً بكم في متجر الأنتيك — عروض فورية وفواتير سريعة</div>
+    <button type="button" id="toggleMarqueeBtn">إيقاف</button>
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1 id="storeTitle">سوق الأنتيك — كتالوج ونقطة بيع</h1>
+        <small id="storeSub">نظام فواتير وكاشير متكامل</small>
+      </div>
+      <div class="controls">
+        <select id="langSelect" aria-label="Language">
+          <option value="ar">العربية (RTL)</option>
+          <option value="en">English (LTR)</option>
+        </select>
+        <select id="currencySelect" aria-label="Currency">
+          <option value="SYP_NEW">ل.س جديدة</option>
+          <option value="USD">USD ($)</option>
+        </select>
+        <button type="button" id="authBtn">دخول الكاشير</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section>
+        <div class="catalog" id="catalog"></div>
+      </section>
+
+      <aside>
+        <div class="panel">
+          <h3>الفاتورة الحالية</h3>
+          <div id="cartItems" class="muted">السلة فارغة</div>
+          <div class="row">
+            <span>الاستلام:</span>
+            <select id="fulfillmentSelect">
+              <option value="pickup">استلام من المتجر (0)</option>
+              <option value="delivery">توصيل مدفوع (+15)</option>
+            </select>
+          </div>
+          <input type="text" id="customerLoc" placeholder="العنوان / الحي (للتوصيل)" style="width:100%;margin-top:6px;" />
+          <div class="row" style="font-size:1.1rem;font-weight:700;">
+            <span>الإجمالي:</span>
+            <span id="totalPrice">0</span>
+          </div>
+          <button type="button" class="primary" id="checkoutBtn" style="width:100%;margin-top:8px;">إتمام الفاتورة</button>
+
+          <div class="copy-box">
+            <input type="text" id="shamCashCode" value="SHAM-CASH-000000" readonly />
+            <button type="button" class="secondary" id="copyShamBtn">نسخ Sham Cash</button>
+          </div>
+        </div>
+
+        <div class="panel hidden" id="posAdminPanel">
+          <h3>لوحة الكاشير والإدارة</h3>
+          <input type="text" id="newProdName" placeholder="اسم المنتج" style="width:100%;margin-bottom:6px;" />
+          <input type="number" id="newProdPrice" placeholder="السعر (ل.س جديدة)" style="width:100%;margin-bottom:6px;" />
+          <button type="button" class="secondary" id="addProdBtn" style="width:100%;">إضافة منتج</button>
+
+          <div class="controls" style="margin-top:10px;">
+            <button type="button" id="exportJsonBtn">تصدير JSON</button>
+            <button type="button" id="logoutBtn" class="danger">خروج</button>
+          </div>
+
+          <h4 style="margin-top:12px;">سجل المبيعات</h4>
+          <div id="salesLedger"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const PIN_CODE = "1234"; // غيّر رمز الكاشير قبل الاستخدام التجاري
+    const USD_RATE = 130; // معامل تقريبي للعرض السريع مقابل ل.س جديدة
+
+    const banners = [
+      { text: "أهلاً بكم في متجر الأنتيك — فواتير فورية ودعم ل.س جديدة", bg: "linear-gradient(90deg,#065f46,#0f766e)" },
+      { text: "متاح استلام من المتجر أو توصيل سريع مع نسخ مباشر لـ Sham Cash", bg: "linear-gradient(90deg,#1d4ed8,#312e81)" },
+      { text: "إدارة مخزون وسجل مبيعات محلي مع تصدير JSON احتياطي", bg: "linear-gradient(90deg,#92400e,#7c2d12)" }
+    ];
+
+    const state = {
+      lang: (navigator.language || "ar").toLowerCase().startsWith("en") ? "en" : "ar",
+      currency: "SYP_NEW",
+      isStaff: false,
+      marqueePaused: false,
+      bannerIdx: 0,
+      products: JSON.parse(localStorage.getItem("pos_products") || "null") || [
+        { id: 1, name: "باقة إلكترونيات أساسية", price: 120 },
+        { id: 2, name: "طقم تغليف وتجهيز متجر", price: 85 },
+        { id: 3, name: "وحدة عرض منتجات", price: 240 }
+      ],
+      cart: [],
+      sales: JSON.parse(localStorage.getItem("pos_sales") || "[]")
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function formatMoney(sypNewAmount) {
+      if (state.currency === "USD") {
+        return "$" + (sypNewAmount / USD_RATE).toFixed(2);
+      }
+      return sypNewAmount.toLocaleString("en-US") + " ل.س جديدة";
+    }
+
+    function applyLang() {
+      const isEn = state.lang === "en";
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = isEn ? "ltr" : "rtl";
+      $("langSelect").value = state.lang;
+      $("storeTitle").textContent = isEn ? "Alanteek Mall — Catalog & POS" : "سوق الأنتيك — كتالوج ونقطة بيع";
+      $("storeSub").textContent = isEn ? "Invoice & cashier workspace" : "نظام فواتير وكاشير متكامل";
+      $("authBtn").textContent = state.isStaff ? (isEn ? "Staff Active" : "الكاشير مفعّل") : (isEn ? "Cashier Login" : "دخول الكاشير");
+      $("customerLoc").placeholder = isEn ? "Delivery address / district" : "العنوان / الحي (للتوصيل)";
+      $("checkoutBtn").textContent = isEn ? "Complete Invoice" : "إتمام الفاتورة";
+    }
+
+    function renderCatalog() {
+      const el = $("catalog");
+      el.innerHTML = "";
+      state.products.forEach((p) => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `
+          <div>
+            <strong>${p.name}</strong>
+            <div class="price">${formatMoney(p.price)}</div>
+          </div>
+          <button type="button" class="primary" onclick="addToCart(${p.id})">إضافة للفاتورة</button>
+        `;
+        el.appendChild(div);
+      });
+    }
+
+    window.addToCart = function(id) {
+      const prod = state.products.find((x) => x.id === id);
+      if (!prod) return;
+      const existing = state.cart.find((x) => x.id === id);
+      if (existing) existing.qty += 1;
+      else state.cart.push({ ...prod, qty: 1 });
+      renderCart();
+    };
+
+    function calcTotal() {
+      const subtotal = state.cart.reduce((s, item) => s + item.price * item.qty, 0);
+      const delivery = $("fulfillmentSelect").value === "delivery" ? 15 : 0;
+      return subtotal + delivery;
+    }
+
+    function renderCart() {
+      const el = $("cartItems");
+      if (!state.cart.length) {
+        el.textContent = "السلة فارغة";
+      } else {
+        el.innerHTML = state.cart
+          .map((i) => `<div class="row"><span>${i.name} × ${i.qty}</span><span>${formatMoney(i.price * i.qty)}</span></div>`)
+          .join("");
+      }
+      $("totalPrice").textContent = formatMoney(calcTotal());
+    }
+
+    function renderLedger() {
+      const el = $("salesLedger");
+      if (!state.sales.length) {
+        el.innerHTML = '<div class="muted">لا توجد فواتير محفوظة بعد.</div>';
+        return;
+      }
+      el.innerHTML = state.sales
+        .slice()
+        .reverse()
+        .map((s) => `
+          <div class="ledger-item">
+            <div><strong>#${s.id}</strong> — ${formatMoney(s.total)}</div>
+            <div class="muted">${s.fulfillment} | ${s.location || "-"} | ${s.date}</div>
+          </div>
+        `)
+        .join("");
+    }
+
+    $("langSelect").addEventListener("change", (e) => { state.lang = e.target.value; applyLang(); });
+    $("currencySelect").addEventListener("change", (e) => { state.currency = e.target.value; renderCatalog(); renderCart(); renderLedger(); });
+    $("fulfillmentSelect").addEventListener("change", renderCart);
+
+    $("authBtn").addEventListener("click", () => {
+      if (state.isStaff) return;
+      const pin = prompt("أدخل رمز الكاشير (الافتراضي 1234):");
+      if (pin === PIN_CODE) {
+        state.isStaff = true;
+        $("posAdminPanel").classList.remove("hidden");
+        applyLang();
+        renderLedger();
+      } else if (pin !== null) {
+        alert("رمز الدخول غير صحيح.");
+      }
+    });
+
+    $("logoutBtn").addEventListener("click", () => {
+      state.isStaff = false;
+      $("posAdminPanel").classList.add("hidden");
+      applyLang();
+    });
+
+    $("addProdBtn").addEventListener("click", () => {
+      const name = $("newProdName").value.trim();
+      const price = Number($("newProdPrice").value);
+      if (!name || !price || price <= 0) return;
+      state.products.push({ id: Date.now(), name, price });
+      localStorage.setItem("pos_products", JSON.stringify(state.products));
+      $("newProdName").value = "";
+      $("newProdPrice").value = "";
+      renderCatalog();
+    });
+
+    $("checkoutBtn").addEventListener("click", () => {
+      if (!state.cart.length) return alert("أضف منتجاً واحداً على الأقل.");
+      const sale = {
+        id: Math.floor(100000 + Math.random() * 900000),
+        total: calcTotal(),
+        fulfillment: $("fulfillmentSelect").value,
+        location: $("customerLoc").value.trim(),
+        date: new Date().toLocaleString()
+      };
+      state.sales.push(sale);
+      localStorage.setItem("pos_sales", JSON.stringify(state.sales));
+      state.cart = [];
+      $("customerLoc").value = "";
+      renderCart();
+      renderLedger();
+      alert("تم حفظ الفاتورة #" + sale.id);
+    });
+
+    $("copyShamBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("shamCashCode").value);
+        alert("تم نسخ رمز Sham Cash.");
+      } catch {
+        $("shamCashCode").select();
+        document.execCommand("copy");
+      }
+    });
+
+    $("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ products: state.products, sales: state.sales }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mall-pos-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    $("toggleMarqueeBtn").addEventListener("click", () => {
+      state.marqueePaused = !state.marqueePaused;
+      $("toggleMarqueeBtn").textContent = state.marqueePaused ? "تشغيل" : "إيقاف";
+    });
+
+    setInterval(() => {
+      if (state.marqueePaused) return;
+      state.bannerIdx = (state.bannerIdx + 1) % banners.length;
+      const b = banners[state.bannerIdx];
+      $("marqueeText").textContent = b.text;
+      $("marqueeWrap").style.background = b.bg;
+    }, 5500);
+
+    applyLang();
+    renderCatalog();
+    renderCart();
+  </script>
+</body>
+</html>
