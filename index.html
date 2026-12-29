@@ -191,11 +191,11 @@
           <option value="en">English (LTR)</option>
         </select>
         <select id="currencySelect" aria-label="Currency">
-          <option value="SYP_OLD">العملة القديمة (أساس)</option>
-          <option value="SYP_NEW">ل.س جديدة</option>
           <option value="USD">USD ($)</option>
+          <option value="SYP">الليرة السورية (ل.س)</option>
         </select>
         <span class="badge" id="roleBadge">زائر</span>
+        <span class="badge" id="exchangeRateBadge">سعر الصرف: 13000 ل.س للدولار</span>
         <button type="button" id="authBtn">دخول الإدارة</button>
         <button type="button" id="forgotPinBtn">نسيت كلمة السر</button>
       </div>
@@ -251,19 +251,19 @@
             <span>الاستلام:</span>
             <select id="fulfillmentSelect">
               <option value="pickup">استلام من المتجر (0)</option>
-              <option value="delivery">توصيل مدفوع (+1500 قديمة)</option>
+              <option value="delivery">توصيل مدفوع (+$2)</option>
             </select>
           </div>
           <input type="text" id="customerLoc" placeholder="العنوان / الحي (للتوصيل)" style="width:100%;margin-top:6px;" />
 
           <div class="dual-box">
             <div class="price-box">
-              <span class="muted" id="oldTotalLabel">إجمالي العملة القديمة</span>
-              <strong id="totalOldPrice">0</strong>
+              <span class="muted" id="usdTotalLabel">إجمالي بالدولار</span>
+              <strong id="totalUSDPrice">$0.00</strong>
             </div>
             <div class="price-box">
-              <span class="muted" id="newTotalLabel">إجمالي العملة الجديدة</span>
-              <strong id="totalNewPrice">0</strong>
+              <span class="muted" id="sypTotalLabel">إجمالي بالليرة السورية</span>
+              <strong id="totalSYPPrice">0 ل.س</strong>
             </div>
           </div>
 
@@ -284,7 +284,7 @@
             <input type="tel" id="ownerPhoneInput" placeholder="رقم الجوال (SMS)" style="width:100%;margin-bottom:6px;" />
             <input type="password" id="newPinInput" placeholder="كلمة سر / PIN جديدة (4 أرقام فأكثر)" style="width:100%;margin-bottom:6px;" />
             <input type="text" id="customMarqueeInput" placeholder="نص رسالة الترحيب المتحركة" style="width:100%;margin-bottom:6px;" />
-            <input type="number" id="divisorInput" placeholder="معامل التحويل (الافتراضي 100)" style="width:100%;margin-bottom:6px;" />
+            <input type="number" id="usdRateInput" min="1" step="1" placeholder="سعر صرف الدولار مقابل الليرة السورية" style="width:100%;margin-bottom:6px;" />
             <input type="url" id="resetWebhookInput" placeholder="رابط Webhook / EmailJS (اختياري)" style="width:100%;margin-bottom:6px;" />
             <div class="flex-gap">
               <button type="button" class="secondary" id="saveSettingsBtn">حفظ الإعدادات</button>
@@ -294,7 +294,7 @@
 
           <h4>إضافة منتج</h4>
           <input type="text" id="newProdName" placeholder="اسم المنتج" style="width:100%;margin-bottom:6px;" />
-          <input type="number" id="newProdPrice" data-perm="price-edit" placeholder="السعر (بالعملة القديمة)" style="width:100%;margin-bottom:6px;" />
+          <input type="number" id="newProdPrice" data-perm="price-edit" min="0.01" step="0.01" placeholder="السعر بالدولار الأمريكي (USD)" style="width:100%;margin-bottom:6px;" />
           <button type="button" class="secondary" id="addProdBtn" data-perm="price-edit" style="width:100%;">إضافة منتج</button>
 
           <div class="controls" style="margin-top:10px;">
@@ -311,11 +311,10 @@
 
   <script>
     const FX_CONFIG = {
-      oldLabel: "العملة القديمة",
-      newLabel: "العملة الجديدة",
-      divisor: Number(localStorage.getItem("pos_divisor") || 100) || 100
+      usdLabel: "الدولار الأمريكي",
+      sypLabel: "الليرة السورية"
     };
-    const USD_RATE_FROM_NEW = 130;
+    const DEFAULT_USD_RATE = 13000;
 
     const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="32" fill="#334155"/><circle cx="32" cy="24" r="11" fill="#cbd5e1"/><path d="M12 56c3-11 13-17 20-17s17 6 20 17" fill="#cbd5e1"/></svg>`
@@ -329,9 +328,22 @@
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
+    const savedSettings = JSON.parse(localStorage.getItem("pos_settings") || "null") || {};
+    const savedProducts = JSON.parse(localStorage.getItem("pos_products") || "null");
+    let migratedProducts = savedProducts;
+    if (savedProducts && !localStorage.getItem("pos_price_model")) {
+      const oldDivisor = Number(savedSettings.divisor || 100) || 100;
+      migratedProducts = savedProducts.map((product) => ({
+        ...product,
+        price: Number((Number(product.price) || 0) / oldDivisor / 130)
+      }));
+      localStorage.setItem("pos_products", JSON.stringify(migratedProducts));
+      localStorage.setItem("pos_price_model", "USD");
+    }
+
     const state = {
       lang: (navigator.language || "ar").toLowerCase().startsWith("en") ? "en" : "ar",
-      currency: "SYP_OLD",
+      currency: "USD",
       role: "guest", // guest | supervisor | admin
       marqueePaused: false,
       uploadedAvatar: "",
@@ -340,38 +352,42 @@
         phone: "",
         pinHash: "", // يتم تهيئته لأول مرة إلى 1234
         marqueeText: "أهلاً بكم في مــول الخــالــدي — عروض فورية وفواتير سريعة",
-        divisor: 100,
+        usdRate: DEFAULT_USD_RATE,
         chatOpen: true,
         resetWebhook: ""
       },
       products: JSON.parse(localStorage.getItem("pos_products") || "null") || [
-        { id: 1, name: "باقة إلكترونيات أساسية", price: 12000 },
-        { id: 2, name: "طقم تغليف وتجهيز متجر", price: 8500 },
-        { id: 3, name: "وحدة عرض منتجات", price: 24000 }
+        { id: 1, name: "باقة إلكترونيات أساسية", price: 10 },
+        { id: 2, name: "طقم تغليف وتجهيز متجر", price: 7 },
+        { id: 3, name: "وحدة عرض منتجات", price: 20 }
       ],
       cart: [],
       sales: JSON.parse(localStorage.getItem("pos_sales") || "[]"),
       feedback: JSON.parse(localStorage.getItem("pos_feedback") || "[]")
     };
-
-    function toNewCurrency(oldAmount) {
-      return oldAmount / (state.settings.divisor || FX_CONFIG.divisor || 100);
+    if (!state.settings.usdRate) {
+      state.settings.usdRate = Number(localStorage.getItem("pos_usd_rate") || DEFAULT_USD_RATE) || DEFAULT_USD_RATE;
     }
 
-    function formatOld(oldAmount) {
-      return Number(oldAmount || 0).toLocaleString("en-US") + " " + FX_CONFIG.oldLabel;
+    function toSYP(usdAmount) {
+      return Number(usdAmount || 0) * (Number(state.settings.usdRate) || DEFAULT_USD_RATE);
     }
 
-    function formatNew(oldAmount) {
-      return toNewCurrency(oldAmount).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + FX_CONFIG.newLabel;
+    function formatUSD(usdAmount) {
+      return "$" + Number(usdAmount || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
     }
 
-    function formatMoney(oldAmount) {
-      if (state.currency === "USD") {
-        return "$" + (toNewCurrency(oldAmount) / USD_RATE_FROM_NEW).toFixed(2);
-      }
-      if (state.currency === "SYP_NEW") return formatNew(oldAmount);
-      return formatOld(oldAmount);
+    function formatSYP(usdAmount) {
+      return toSYP(usdAmount).toLocaleString("en-US", {
+        maximumFractionDigits: 0
+      }) + " ل.س";
+    }
+
+    function formatMoney(usdAmount) {
+      return state.currency === "SYP" ? formatSYP(usdAmount) : formatUSD(usdAmount);
     }
 
     function applyRolePermissions() {
@@ -398,6 +414,15 @@
       $("storeSub").textContent = isEn ? "Invoice & cashier workspace" : "نظام فواتير وكاشير متكامل";
       $("customerLoc").placeholder = isEn ? "Delivery address / district" : "العنوان / الحي (للتوصيل)";
       $("checkoutBtn").textContent = isEn ? "Complete Invoice" : "إتمام الفاتورة";
+      renderExchangeRate();
+    }
+
+    function renderExchangeRate() {
+      const rate = Number(state.settings.usdRate) || DEFAULT_USD_RATE;
+      const isEn = state.lang === "en";
+      $("exchangeRateBadge").textContent = isEn
+        ? `Exchange rate: ${rate.toLocaleString("en-US")} SYP / USD`
+        : `سعر الصرف: ${rate.toLocaleString("en-US")} ل.س للدولار`;
     }
 
     function renderMarquee() {
@@ -416,8 +441,8 @@
           <div>
             <strong>${p.name}</strong>
             <div class="dual-box">
-              <div class="price-box"><span class="muted">${FX_CONFIG.oldLabel}</span><strong>${formatOld(p.price)}</strong></div>
-              <div class="price-box"><span class="muted">${FX_CONFIG.newLabel}</span><strong>${formatNew(p.price)}</strong></div>
+              <div class="price-box"><span class="muted">${FX_CONFIG.usdLabel}</span><strong>${formatUSD(p.price)}</strong></div>
+              <div class="price-box"><span class="muted">${FX_CONFIG.sypLabel}</span><strong>${formatSYP(p.price)}</strong></div>
             </div>
           </div>
           <button type="button" class="primary" onclick="addToCart(${p.id})">إضافة للفاتورة</button>
@@ -458,11 +483,10 @@
     }
 
     function calcCartTotals() {
-      const subtotal = state.cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
-      const delivery = $("fulfillmentSelect").value === "delivery" ? 1500 : 0;
-      const oldTotal = subtotal + delivery;
-      const newTotal = oldTotal / (state.settings.divisor || FX_CONFIG.divisor || 100);
-      return { oldTotal, newTotal };
+      const subtotalUSD = state.cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+      const deliveryUSD = $("fulfillmentSelect").value === "delivery" ? 2 : 0;
+      const totalUSD = subtotalUSD + deliveryUSD;
+      return { totalUSD, totalSYP: toSYP(totalUSD) };
     }
 
     function renderCart() {
@@ -485,9 +509,9 @@
           </div>
         `).join("");
       }
-      const { oldTotal, newTotal } = calcCartTotals();
-      $("totalOldPrice").textContent = oldTotal.toLocaleString("en-US") + " " + FX_CONFIG.oldLabel;
-      $("totalNewPrice").textContent = newTotal.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + FX_CONFIG.newLabel;
+      const { totalUSD, totalSYP } = calcCartTotals();
+      $("totalUSDPrice").textContent = formatUSD(totalUSD);
+      $("totalSYPPrice").textContent = totalSYP.toLocaleString("en-US", { maximumFractionDigits: 0 }) + " ل.س";
     }
 
     function renderLedger() {
@@ -498,8 +522,8 @@
       }
       el.innerHTML = state.sales.slice().reverse().map((s) => `
         <div class="ledger-item">
-          <div><strong>#${s.id}</strong> — ${formatMoney(s.total)}</div>
-          <div class="muted">${s.fulfillment} | ${s.location || "-"} | ${s.date}</div>
+          <div><strong>#${s.id}</strong> — ${formatMoney(s.totalUSD ?? s.total)}</div>
+          <div class="muted">${s.fulfillment} | ${s.location || "-"} | ${s.date}${s.exchangeRate ? ` | 1$ = ${Number(s.exchangeRate).toLocaleString("en-US")} ل.س` : ""}</div>
         </div>
       `).join("");
     }
@@ -560,7 +584,7 @@
 
     function saveSettings() {
       localStorage.setItem("pos_settings", JSON.stringify(state.settings));
-      localStorage.setItem("pos_divisor", String(state.settings.divisor));
+      localStorage.setItem("pos_usd_rate", String(state.settings.usdRate));
     }
 
     async function initDefaultPin() {
@@ -586,7 +610,7 @@
         $("ownerEmailInput").value = state.settings.email || "";
         $("ownerPhoneInput").value = state.settings.phone || "";
         $("customMarqueeInput").value = state.settings.marqueeText || "";
-        $("divisorInput").value = state.settings.divisor || 100;
+        $("usdRateInput").value = state.settings.usdRate || DEFAULT_USD_RATE;
         $("resetWebhookInput").value = state.settings.resetWebhook || "";
         applyRolePermissions();
         renderLedger();
@@ -629,7 +653,7 @@
       state.settings.email = $("ownerEmailInput").value.trim();
       state.settings.phone = $("ownerPhoneInput").value.trim();
       state.settings.marqueeText = $("customMarqueeInput").value.trim() || state.settings.marqueeText;
-      state.settings.divisor = Number($("divisorInput").value) || 100;
+      state.settings.usdRate = Number($("usdRateInput").value) || DEFAULT_USD_RATE;
       state.settings.resetWebhook = $("resetWebhookInput").value.trim();
       const newPin = $("newPinInput").value.trim();
       if (newPin) {
@@ -639,6 +663,7 @@
       }
       saveSettings();
       renderMarquee();
+      renderExchangeRate();
       renderCatalog();
       renderCart();
       alert("تم حفظ الإعدادات.");
@@ -670,10 +695,11 @@
 
     $("checkoutBtn").addEventListener("click", () => {
       if (!state.cart.length) return alert("أضف منتجاً واحداً على الأقل.");
-      const { oldTotal } = calcCartTotals();
+      const { totalUSD } = calcCartTotals();
       const sale = {
         id: Math.floor(100000 + Math.random() * 900000),
-        total: oldTotal,
+        totalUSD,
+        exchangeRate: state.settings.usdRate,
         fulfillment: $("fulfillmentSelect").value,
         location: $("customerLoc").value.trim(),
         date: new Date().toLocaleString()
