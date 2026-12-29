@@ -110,6 +110,13 @@
       gap: 6px;
       margin-top: 8px;
     }
+    .triple-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    @media (max-width: 520px) { .triple-box { grid-template-columns: 1fr; } }
     .price-box {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -193,6 +200,7 @@
         <select id="currencySelect" aria-label="Currency">
           <option value="USD">USD ($)</option>
           <option value="SYP">الليرة السورية (ل.س)</option>
+          <option value="SYP_OLD">الليرة السورية القديمة</option>
         </select>
         <span class="badge" id="roleBadge">زائر</span>
         <span class="badge" id="exchangeRateBadge">سعر الصرف: 13000 ل.س للدولار</span>
@@ -256,7 +264,7 @@
           </div>
           <input type="text" id="customerLoc" placeholder="العنوان / الحي (للتوصيل)" style="width:100%;margin-top:6px;" />
 
-          <div class="dual-box">
+          <div class="triple-box">
             <div class="price-box">
               <span class="muted" id="usdTotalLabel">إجمالي بالدولار</span>
               <strong id="totalUSDPrice">$0.00</strong>
@@ -264,6 +272,10 @@
             <div class="price-box">
               <span class="muted" id="sypTotalLabel">إجمالي بالليرة السورية</span>
               <strong id="totalSYPPrice">0 ل.س</strong>
+            </div>
+            <div class="price-box">
+              <span class="muted" id="oldSYPTotalLabel">إجمالي بالليرة السورية القديمة</span>
+              <strong id="totalOldSYPPrice">0 ليرة قديمة</strong>
             </div>
           </div>
 
@@ -312,7 +324,9 @@
   <script>
     const FX_CONFIG = {
       usdLabel: "الدولار الأمريكي",
-      sypLabel: "الليرة السورية"
+      sypLabel: "الليرة السورية",
+      oldSYPLabel: "الليرة السورية القديمة",
+      oldSYPRatio: 100
     };
     const DEFAULT_USD_RATE = 13000;
 
@@ -386,8 +400,16 @@
       }) + " ل.س";
     }
 
+    function formatOldSYP(usdAmount) {
+      return (toSYP(usdAmount) * FX_CONFIG.oldSYPRatio).toLocaleString("en-US", {
+        maximumFractionDigits: 0
+      }) + " ليرة قديمة";
+    }
+
     function formatMoney(usdAmount) {
-      return state.currency === "SYP" ? formatSYP(usdAmount) : formatUSD(usdAmount);
+      if (state.currency === "SYP") return formatSYP(usdAmount);
+      if (state.currency === "SYP_OLD") return formatOldSYP(usdAmount);
+      return formatUSD(usdAmount);
     }
 
     function applyRolePermissions() {
@@ -440,9 +462,10 @@
         div.innerHTML = `
           <div>
             <strong>${p.name}</strong>
-            <div class="dual-box">
+            <div class="triple-box">
               <div class="price-box"><span class="muted">${FX_CONFIG.usdLabel}</span><strong>${formatUSD(p.price)}</strong></div>
               <div class="price-box"><span class="muted">${FX_CONFIG.sypLabel}</span><strong>${formatSYP(p.price)}</strong></div>
+              <div class="price-box"><span class="muted">${FX_CONFIG.oldSYPLabel}</span><strong>${formatOldSYP(p.price)}</strong></div>
             </div>
           </div>
           <button type="button" class="primary" onclick="addToCart(${p.id})">إضافة للفاتورة</button>
@@ -512,6 +535,7 @@
       const { totalUSD, totalSYP } = calcCartTotals();
       $("totalUSDPrice").textContent = formatUSD(totalUSD);
       $("totalSYPPrice").textContent = totalSYP.toLocaleString("en-US", { maximumFractionDigits: 0 }) + " ل.س";
+      $("totalOldSYPPrice").textContent = (totalSYP * FX_CONFIG.oldSYPRatio).toLocaleString("en-US", { maximumFractionDigits: 0 }) + " ليرة قديمة";
     }
 
     function renderLedger() {
