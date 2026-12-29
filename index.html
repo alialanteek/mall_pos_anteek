@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mall POS" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>Mall POS & Catalog — مول الخالدي</title>
   <style>
     :root {
@@ -204,6 +211,7 @@
         </select>
         <span class="badge" id="roleBadge">زائر</span>
         <span class="badge" id="exchangeRateBadge">سعر الصرف: 13000 ل.س للدولار</span>
+        <button type="button" id="installAppBtn" class="secondary hidden">تثبيت التطبيق</button>
         <button type="button" id="authBtn">دخول الإدارة</button>
         <button type="button" id="forgotPinBtn">نسيت كلمة السر</button>
       </div>
@@ -808,6 +816,34 @@
     renderCatalog();
     renderCart();
     renderFeedback();
+
+    let deferredInstallPrompt = null;
+    const installAppBtn = $("installAppBtn");
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installAppBtn.classList.remove("hidden");
+    });
+
+    installAppBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installAppBtn.classList.add("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      installAppBtn.classList.add("hidden");
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
